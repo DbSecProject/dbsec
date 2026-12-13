@@ -15,6 +15,7 @@ PRIMARY = "#2563EB"
 PRIMARY_DARK = "#1D4ED8"
 PRIMARY_SOFT = "#DBEAFE"
 DANGER = "#DC2626"
+SUCCESS = "#15803D"
 
 HEADER_BG = "#0F172A"
 HEADER_TEXT = "#F8FAFC"
@@ -62,6 +63,14 @@ def apply(root):
     )
     style.configure(
         "DialogTitle.TLabel", background=SURFACE, foreground=TEXT, font=(family, 13, "bold")
+    )
+    style.configure("CardDanger.TLabel", background=SURFACE, foreground=DANGER)
+    style.configure("CardSuccess.TLabel", background=SURFACE, foreground=SUCCESS)
+
+    style.configure("Tile.TFrame", background=STRIPE)
+    style.configure("TileLabel.TLabel", background=STRIPE, foreground=MUTED)
+    style.configure(
+        "TileValue.TLabel", background=STRIPE, foreground=TEXT, font=(family, 20, "bold")
     )
 
     style.configure("Header.TFrame", background=HEADER_BG)

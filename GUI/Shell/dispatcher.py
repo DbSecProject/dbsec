@@ -5,11 +5,12 @@ Teammates replace only their own dictionary entry when their screen is ready.
 
 from GUI.Admin import admin_form
 from GUI.Shell import placeholder_form
+from GUI.TA import ta_form
 
 WINDOWS = {
     "Admin": admin_form.show,
     "Instructor": placeholder_form.show,
-    "TA": placeholder_form.show,
+    "TA": ta_form.show,
     "Student": placeholder_form.show,
     "Guest": placeholder_form.show,
 }

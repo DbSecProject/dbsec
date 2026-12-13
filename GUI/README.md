@@ -83,6 +83,11 @@ form.
 
 - Admin: header shows `Logged in as <username> (Admin, clearance <n>)`, with a
   **Users** tab for listing users, creating users and changing roles.
+- TA (`GUI/TA/ta_form.py`, needs `database/02_InferenceControl.sql`): course
+  picker limited to assigned courses, then tabs for **Attendance** (record,
+  mark present/absent), **Students** (restricted roster: no phone, DOB or
+  grades), **Statistics** (inference control: groups under 3 are blocked),
+  **My Profile** (view/edit name and email) and **Course Catalog**.
 - Other roles: a placeholder window with username, role, clearance and Logout.
 
 Login failures (unknown username or wrong password) show the same message:
