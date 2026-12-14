@@ -107,3 +107,16 @@ an error box; no stack traces are shown.
       the new role's window.
 - [ ] Non-admin users never reach the admin screen (they only see the
       placeholder). The database also blocks them, even if the GUI is bypassed.
+
+## Instructor screen and multilevel security
+
+Run `database/03_MultilevelSecurity.sql` after 01 and 02, then test with `mlstest.sql`.
+
+| Data | Level |
+|---|---|
+| Public course info | 0 Unclassified |
+| Student profile, attendance | 1 Confidential |
+| Grades | 2 Secret |
+
+Admin (clearance 3) can read but cannot write grades or attendance (no write down),
+so the admin grade-save line in `rbactest.sql` now fails as expected.
