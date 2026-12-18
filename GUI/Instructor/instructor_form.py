@@ -9,7 +9,7 @@ import pyodbc
 
 from Core.Authentication import db
 from GUI.TA.ta_form import _date_text, _fill, _make_tree, _status_text, _text
-
+from GUI.Security.flow_control import protect_widget
 
 def show(root, session, on_logout):
     root.title("SRMS - Instructor")
@@ -172,3 +172,24 @@ def show(root, session, on_logout):
         course_box.configure(values=list(courses))
         course_box.set(next(iter(courses)))
         load()
+
+
+
+    def audit_blocked_clipboard():
+        try:
+            db.call_proc(
+                session["conn"],
+                "usp_FlowControl_ClientAction",
+                session["username"],
+                "COPY_PASTE",
+                2,
+            )
+        except pyodbc.Error:
+            pass
+
+
+    protect_widget(
+        grades,
+        2,
+        on_block=audit_blocked_clipboard,
+    )
