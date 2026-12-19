@@ -6,6 +6,7 @@ from tkinter import messagebox, ttk
 import pyodbc
 
 from Core.Authentication import db
+from GUI.RoleRequests import UserRoleRequestPanel
 
 
 def show(root, session, on_logout):
@@ -49,6 +50,7 @@ def show(root, session, on_logout):
     notebook.add(profile_tab, text="My Profile")
     notebook.add(attendance_tab, text="Attendance")
     notebook.add(grades_tab, text="Published Grades")
+    notebook.add(UserRoleRequestPanel(notebook, session), text="Role Request")
 
     profile_labels = {}
     fields = [

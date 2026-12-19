@@ -65,10 +65,12 @@ def switch_to_role(conn, role):
         cursor.close()
 
 
-def call_proc(conn, name, *params):
-    """Run dbo.<name> with ? placeholders and return rows, or [] if no result set."""
+def call_proc(conn, name, *params, schema="dbo"):
+    """Run a stored procedure with ? placeholders and return rows, or [] if no result set."""
+    if schema not in ("dbo", "sec"):
+        raise ValueError(f"Unknown schema: {schema!r}")
     placeholders = ", ".join("?" for _ in params)
-    sql = f"EXEC dbo.{name}" + (f" {placeholders}" if placeholders else "")
+    sql = f"EXEC {schema}.{name}" + (f" {placeholders}" if placeholders else "")
 
     cursor = conn.cursor()
     try:

@@ -8,12 +8,13 @@ from tkinter import messagebox, ttk
 import pyodbc
 
 from Core.Authentication import db
+from GUI.RoleRequests import UserRoleRequestPanel
 from GUI.TA.ta_form import _date_text, _fill, _make_tree, _status_text, _text
 from GUI.Security.flow_control import protect_widget
 
 def show(root, session, on_logout):
     root.title("SRMS - Instructor")
-    root.geometry("1000x620")
+    root.geometry("1000x700")
     courses = {}  # combobox label -> course id
 
     outer = ttk.Frame(root)
@@ -92,6 +93,8 @@ def show(root, session, on_logout):
             ("date", "Date recorded", 200),
         ),
     )
+
+    notebook.add(UserRoleRequestPanel(notebook, session), text="Role Request")
 
     def call(title, proc, *params):
         """Run a procedure as this instructor; None means it was refused or failed."""

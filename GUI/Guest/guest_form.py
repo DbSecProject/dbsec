@@ -5,11 +5,12 @@ from tkinter import messagebox, ttk
 import pyodbc
 
 from Core.Authentication import db
+from GUI.RoleRequests import UserRoleRequestPanel
 
 
 def show(root, session, on_logout):
     root.title("SRMS - Guest Dashboard")
-    root.geometry("900x550")
+    root.geometry("1000x620")
 
     outer = ttk.Frame(root)
     outer.pack(fill="both", expand=True)
@@ -35,16 +36,22 @@ def show(root, session, on_logout):
         style="HeaderMuted.TLabel",
     ).pack(side="right", padx=15)
 
-    content = ttk.Frame(outer, padding=18)
+    content = ttk.Frame(outer, padding=16)
     content.pack(fill="both", expand=True)
 
+    notebook = ttk.Notebook(content)
+    notebook.pack(fill="both", expand=True)
+
+    courses_tab = ttk.Frame(notebook, style="Card.TFrame", padding=14)
+    notebook.add(courses_tab, text="Public Courses")
+
     ttk.Label(
-        content,
+        courses_tab,
         text="Available Public Courses",
         style="CardTitle.TLabel",
-    ).pack(anchor="w", pady=12)
+    ).pack(anchor="w", pady=(0, 10))
 
-    table_frame = ttk.Frame(content, style="Card.TFrame", padding=10)
+    table_frame = ttk.Frame(courses_tab, style="Card.TFrame")
     table_frame.pack(fill="both", expand=True)
 
     courses = ttk.Treeview(
@@ -56,8 +63,8 @@ def show(root, session, on_logout):
     courses.heading("name", text="Course Name")
     courses.heading("description", text="Public Information")
     courses.column("id", width=100)
-    courses.column("name", width=250)
-    courses.column("description", width=400)
+    courses.column("name", width=260)
+    courses.column("description", width=480)
 
     scrollbar = ttk.Scrollbar(
         table_frame,
@@ -90,10 +97,12 @@ def show(root, session, on_logout):
             )
 
     ttk.Button(
-        content,
+        courses_tab,
         text="Refresh Courses",
         style="Primary.TButton",
         command=refresh_courses,
-    ).pack(anchor="w", pady=12)
+    ).pack(anchor="w", pady=(12, 0))
+
+    notebook.add(UserRoleRequestPanel(notebook, session), text="Role Request")
 
     refresh_courses()

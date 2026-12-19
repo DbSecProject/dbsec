@@ -8,6 +8,8 @@ import pyodbc
 from Core.Authentication import db
 from Core.Authentication.password_hasher import hash_password
 from GUI import theme
+from GUI.Admin.audit_log import AdminAuditLogTab
+from GUI.RoleRequests import AdminRoleRequestsTab
 
 ROLES = ("Admin", "Instructor", "TA", "Student", "Guest")
 
@@ -22,7 +24,7 @@ CLEARANCE_BY_ROLE = {
 
 def show(root, session, on_logout):
     root.title("SRMS - Admin")
-    root.geometry("900x540")
+    root.geometry("1000x620")
 
     outer = ttk.Frame(root)
     outer.pack(fill="both", expand=True)
@@ -129,6 +131,12 @@ def show(root, session, on_logout):
     ).pack(side="right")
 
     refresh()
+    requests_tab = AdminRoleRequestsTab(
+        notebook, session, on_users_changed=refresh
+    )
+    notebook.add(requests_tab, text="Role Requests")
+    audit_tab = AdminAuditLogTab(notebook, session)
+    notebook.add(audit_tab, text="Audit Log")
 
 
 def _text(value):

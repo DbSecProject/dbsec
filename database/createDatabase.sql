@@ -226,10 +226,10 @@ GO
 
 /*---------- this is for my tests --------*/
 
--- BACKUP DATABASE SRMS
--- TO DISK = N'/var/opt/mssql/backup/SRMS.bak'
--- WITH INIT, CHECKSUM, STATS = 10;
--- GO
+BACKUP DATABASE SRMS
+TO DISK = N'/var/opt/mssql/backup/SRMS.bak'
+WITH INIT, CHECKSUM, STATS = 10;
+GO
 
 /* ---------- restore on another server ---------- */
 -- RESTORE DATABASE SRMS FROM DISK = N'C:\SQLBackups\SRMS.bak' WITH REPLACE;

@@ -12,6 +12,7 @@ import pyodbc
 
 from Core.Authentication import db
 from GUI import theme
+from GUI.RoleRequests import UserRoleRequestPanel
 
 ALL_DEPARTMENTS = "All departments"
 STATUSES = ("Present", "Absent")
@@ -56,6 +57,7 @@ class _TAScreen:
         self._build_stats_tab(notebook)
         self._build_profile_tab(notebook)
         self._build_public_tab(notebook)
+        self._build_role_request_tab(notebook)
 
         self.load_courses()
         self.load_profile()
@@ -514,6 +516,13 @@ class _TAScreen:
         if rows is None:
             return
         _fill(self.public_tree, [(row[0], row[1], _text(row[2])) for row in rows])
+
+    # ---------- role request tab ----------
+
+    def _build_role_request_tab(self, notebook):
+        notebook.add(
+            UserRoleRequestPanel(notebook, self.session), text="Role Request"
+        )
 
 
 # ---------- module helpers ----------
