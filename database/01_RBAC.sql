@@ -41,6 +41,11 @@ ALTER TABLE dbo.USERS ADD Student_ID INT NULL REFERENCES dbo.STUDENT(Student_ID)
 ALTER TABLE dbo.USERS ADD Instructor_ID INT NULL REFERENCES dbo.INSTRUCTOR(Instructor_ID);
 GO
 
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_USERS_Clearance')
+    ALTER TABLE dbo.USERS ADD CONSTRAINT CK_USERS_Clearance
+        CHECK (Clearance_Level BETWEEN 0 AND 3);
+GO
+
 UPDATE dbo.USERS SET Student_ID = 1001 WHERE Username = 'student01';
 UPDATE dbo.USERS SET Student_ID = 1002 WHERE Username = 'ta01';  
 UPDATE dbo.USERS SET Instructor_ID = 2001 WHERE Username = 'instructor01';
@@ -92,6 +97,37 @@ BEGIN
     SET NOCOUNT ON;
     IF dbo.fn_GetRole(@Username) <> N'Admin' THROW 50001, 'Not allowed.', 1;
 
+    IF @NewUsername IS NULL OR LTRIM(RTRIM(@NewUsername)) = N''
+        THROW 50047, 'Username is required.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.USERS WHERE Username = @NewUsername)
+        THROW 50046, 'Username already exists.', 1;
+    IF @NewRole NOT IN (N'Admin', N'Instructor', N'TA', N'Student', N'Guest')
+        THROW 50040, 'Invalid role.', 1;
+    IF @Level IS NULL OR @Level NOT BETWEEN 0 AND 3
+        THROW 50041, 'Clearance level must be between 0 and 3.', 1;
+
+    IF @NewRole IN (N'Student', N'TA')
+    BEGIN
+        IF @StudentID IS NULL
+            THROW 50042, 'Student ID is required for Student and TA users.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.STUDENT WHERE Student_ID = @StudentID)
+            THROW 50043, 'Student ID does not exist.', 1;
+        SET @InstructorID = NULL;
+    END
+    ELSE IF @NewRole = N'Instructor'
+    BEGIN
+        IF @InstructorID IS NULL
+            THROW 50044, 'Instructor ID is required for Instructor users.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.INSTRUCTOR WHERE Instructor_ID = @InstructorID)
+            THROW 50045, 'Instructor ID does not exist.', 1;
+        SET @StudentID = NULL;
+    END
+    ELSE
+    BEGIN
+        SET @StudentID = NULL;
+        SET @InstructorID = NULL;
+    END
+
     INSERT INTO dbo.USERS (Username, [Password], [Role], Clearance_Level, Student_ID, Instructor_ID)
     VALUES (@NewUsername, @PasswordHash, @NewRole, @Level, @StudentID, @InstructorID);
 END
@@ -112,14 +148,80 @@ GO
 CREATE OR ALTER PROCEDURE dbo.usp_User_SetRole
     @Username NVARCHAR(50),          -- the admin who is calling
     @TargetUsername NVARCHAR(50),
-    @NewRole NVARCHAR(20)
+    @NewRole NVARCHAR(20),
+    @StudentID INT = NULL,
+    @InstructorID INT = NULL,
+    @Level INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_GetRole(@Username) <> N'Admin' THROW 50001, 'Not allowed.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.USERS WHERE Username = @TargetUsername)
+        THROW 50048, 'User not found.', 1;
+    IF @NewRole NOT IN (N'Admin', N'Instructor', N'TA', N'Student', N'Guest')
+        THROW 50040, 'Invalid role.', 1;
+    IF @Level IS NOT NULL AND (@Level < 0 OR @Level > 3)
+        THROW 50041, 'Clearance level must be between 0 and 3.', 1;
+
+    IF @NewRole IN (N'Student', N'TA')
+    BEGIN
+        IF @StudentID IS NULL
+            THROW 50042, 'Student ID is required for Student and TA users.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.STUDENT WHERE Student_ID = @StudentID)
+            THROW 50043, 'Student ID does not exist.', 1;
+        SET @InstructorID = NULL;
+    END
+    ELSE IF @NewRole = N'Instructor'
+    BEGIN
+        IF @InstructorID IS NULL
+            THROW 50044, 'Instructor ID is required for Instructor users.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.INSTRUCTOR WHERE Instructor_ID = @InstructorID)
+            THROW 50045, 'Instructor ID does not exist.', 1;
+        SET @StudentID = NULL;
+    END
+    ELSE
+    BEGIN
+        SET @StudentID = NULL;
+        SET @InstructorID = NULL;
+    END
+
+    UPDATE dbo.USERS
+    SET [Role] = @NewRole,
+        Clearance_Level = ISNULL(@Level, Clearance_Level),
+        Student_ID = @StudentID,
+        Instructor_ID = @InstructorID
+    WHERE Username = @TargetUsername;
+END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_User_ListStudentIDs
+    @Username NVARCHAR(50)
 AS
 BEGIN
     SET NOCOUNT ON;
     IF dbo.fn_GetRole(@Username) <> N'Admin' THROW 50001, 'Not allowed.', 1;
 
-    UPDATE dbo.USERS SET [Role] = @NewRole WHERE Username = @TargetUsername;
+    SELECT Student_ID, Full_Name
+    FROM dbo.STUDENT
+    ORDER BY Student_ID;
 END
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_User_ListInstructorIDs
+    @Username NVARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF dbo.fn_GetRole(@Username) <> N'Admin' THROW 50001, 'Not allowed.', 1;
+
+    SELECT Instructor_ID, Full_Name
+    FROM dbo.INSTRUCTOR
+    ORDER BY Instructor_ID;
+END
+GO
+
+GRANT EXECUTE ON dbo.usp_User_ListStudentIDs    TO AppAdmin;
+GRANT EXECUTE ON dbo.usp_User_ListInstructorIDs TO AppAdmin;
 GO
 
 /* ---------- own profile ---------- */

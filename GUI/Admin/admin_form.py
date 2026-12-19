@@ -11,6 +11,14 @@ from GUI import theme
 
 ROLES = ("Admin", "Instructor", "TA", "Student", "Guest")
 
+CLEARANCE_BY_ROLE = {
+    "Admin": "3",
+    "Instructor": "2",
+    "TA": "1",
+    "Student": "1",
+    "Guest": "0",
+}
+
 
 def show(root, session, on_logout):
     root.title("SRMS - Admin")
@@ -127,11 +135,31 @@ def _text(value):
     return "" if value is None else value
 
 
-def _optional_int(value):
-    value = value.strip()
-    if not value:
-        return None
-    return int(value)
+def _load_id_options(session, dialog, title):
+    """Return display -> id maps for students and instructors."""
+    try:
+        student_rows = db.call_proc(
+            session["conn"], "usp_User_ListStudentIDs", session["username"]
+        )
+        instructor_rows = db.call_proc(
+            session["conn"], "usp_User_ListInstructorIDs", session["username"]
+        )
+    except pyodbc.Error as error:
+        messagebox.showerror(title, db.friendly_error(error), parent=dialog)
+        return {}, {}
+
+    student_map = {f"{row[0]} - {row[1]}": row[0] for row in student_rows}
+    instructor_map = {f"{row[0]} - {row[1]}": row[0] for row in instructor_rows}
+    return student_map, instructor_map
+
+
+def _display_for_id(mapping, value):
+    if value is None or value == "":
+        return ""
+    for display, ident in mapping.items():
+        if str(ident) == str(value):
+            return display
+    return ""
 
 
 def _create_user(root, session, refresh):
@@ -145,41 +173,84 @@ def _create_user(root, session, refresh):
     body.pack(fill="both", expand=True)
     body.columnconfigure(0, weight=1)
 
-    fields = {}
-    rows = (
-        ("Username", "username", False),
-        ("Password", "password", True),
-        ("Clearance level", "clearance", False),
-        ("Student ID (optional)", "student_id", False),
-        ("Instructor ID (optional)", "instructor_id", False),
-    )
-
     ttk.Label(body, text="Create user", style="DialogTitle.TLabel").grid(
         row=0, column=0, sticky="w", pady=(0, 14)
     )
 
-    grid_row = 1
-    for label, key, masked in rows:
+    fields = {}
+    row_index = 1
+    for label, key, masked in (
+        ("Username", "username", False),
+        ("Password", "password", True),
+        ("Clearance level", "clearance", False),
+    ):
         ttk.Label(body, text=label, style="CardMuted.TLabel").grid(
-            row=grid_row, column=0, sticky="w", pady=(0, 4)
+            row=row_index, column=0, sticky="w", pady=(0, 4)
         )
         entry = ttk.Entry(body, width=34, show="*" if masked else "")
-        entry.grid(row=grid_row + 1, column=0, sticky="ew", pady=(0, 10))
+        entry.grid(row=row_index + 1, column=0, sticky="ew", pady=(0, 10))
         fields[key] = entry
-        grid_row += 2
+        row_index += 2
 
     ttk.Label(body, text="Role", style="CardMuted.TLabel").grid(
-        row=grid_row, column=0, sticky="w", pady=(0, 4)
+        row=row_index, column=0, sticky="w", pady=(0, 4)
     )
     role_box = ttk.Combobox(body, values=ROLES, state="readonly")
     role_box.set("Student")
-    role_box.grid(row=grid_row + 1, column=0, sticky="ew")
-    grid_row += 2
+    role_box.grid(row=row_index + 1, column=0, sticky="ew")
+    row_index += 2
+
+    student_label = ttk.Label(body, text="Student ID", style="CardMuted.TLabel")
+    student_box = ttk.Combobox(body, state="readonly")
+    student_label.grid(row=row_index, column=0, sticky="w", pady=(0, 4))
+    student_box.grid(row=row_index + 1, column=0, sticky="ew", pady=(0, 10))
+    row_index += 2
+
+    instructor_label = ttk.Label(body, text="Instructor ID", style="CardMuted.TLabel")
+    instructor_box = ttk.Combobox(body, state="readonly")
+    instructor_label.grid(row=row_index, column=0, sticky="w", pady=(0, 4))
+    instructor_box.grid(row=row_index + 1, column=0, sticky="ew", pady=(0, 10))
+    row_index += 2
+
+    student_map, instructor_map = _load_id_options(session, dialog, "Create User")
+    student_box["values"] = [""] + list(student_map)
+    instructor_box["values"] = [""] + list(instructor_map)
+    student_box.set("")
+    instructor_box.set("")
+
+    def sync_role_fields(event=None):
+        role = role_box.get()
+        fields["clearance"].delete(0, "end")
+        fields["clearance"].insert(0, CLEARANCE_BY_ROLE.get(role, ""))
+
+        if role in ("Student", "TA"):
+            student_label.grid()
+            student_box.grid()
+            instructor_label.grid_remove()
+            instructor_box.grid_remove()
+            instructor_box.set("")
+        elif role == "Instructor":
+            instructor_label.grid()
+            instructor_box.grid()
+            student_label.grid_remove()
+            student_box.grid_remove()
+            student_box.set("")
+        else:
+            student_label.grid_remove()
+            student_box.grid_remove()
+            instructor_label.grid_remove()
+            instructor_box.grid_remove()
+            student_box.set("")
+            instructor_box.set("")
+
+    role_box.bind("<<ComboboxSelected>>", sync_role_fields)
+    sync_role_fields()
 
     def save(event=None):
         username = fields["username"].get().strip()
         password = fields["password"].get()
         level_text = fields["clearance"].get().strip()
+        role = role_box.get()
 
         if not username or not password or not level_text:
             messagebox.showerror(
@@ -191,15 +262,42 @@ def _create_user(root, session, refresh):
 
         try:
             level = int(level_text)
-            student_id = _optional_int(fields["student_id"].get())
-            instructor_id = _optional_int(fields["instructor_id"].get())
         except ValueError:
             messagebox.showerror(
                 "Create User",
-                "Clearance level, Student ID and Instructor ID must be whole numbers.",
+                "Clearance level must be a whole number.",
                 parent=dialog,
             )
             return
+
+        if not 0 <= level <= 3:
+            messagebox.showerror(
+                "Create User",
+                "Clearance level must be between 0 and 3.",
+                parent=dialog,
+            )
+            return
+
+        student_id = None
+        instructor_id = None
+        if role in ("Student", "TA"):
+            student_id = student_map.get(student_box.get())
+            if student_id is None:
+                messagebox.showerror(
+                    "Create User",
+                    "Select an existing Student ID for this role.",
+                    parent=dialog,
+                )
+                return
+        elif role == "Instructor":
+            instructor_id = instructor_map.get(instructor_box.get())
+            if instructor_id is None:
+                messagebox.showerror(
+                    "Create User",
+                    "Select an existing Instructor ID for this role.",
+                    parent=dialog,
+                )
+                return
 
         try:
             db.call_proc(
@@ -208,7 +306,7 @@ def _create_user(root, session, refresh):
                 session["username"],
                 username,
                 hash_password(password),
-                role_box.get(),
+                role,
                 level,
                 student_id,
                 instructor_id,
@@ -221,7 +319,7 @@ def _create_user(root, session, refresh):
         refresh()
 
     buttons = ttk.Frame(body, style="Card.TFrame")
-    buttons.grid(row=grid_row, column=0, sticky="e", pady=(8, 0))
+    buttons.grid(row=row_index, column=0, sticky="e", pady=(8, 0))
     ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="right")
     ttk.Button(
         buttons, text="Save", style="Primary.TButton", command=save
@@ -242,6 +340,9 @@ def _change_role(root, session, tree, refresh):
     values = tree.item(selection[0], "values")
     target = values[0]
     current_role = values[1]
+    current_clearance = values[2]
+    current_student = values[3]
+    current_instructor = values[4]
 
     dialog = tk.Toplevel(root)
     dialog.title("Change Role")
@@ -266,14 +367,118 @@ def _change_role(root, session, tree, refresh):
     role_box.set(current_role if current_role in ROLES else ROLES[0])
     role_box.grid(row=2, column=1, sticky="w", padx=(10, 0))
 
+    ttk.Label(body, text="Clearance level", style="CardMuted.TLabel").grid(
+        row=3, column=0, sticky="w", pady=(10, 4)
+    )
+    level_entry = ttk.Entry(body, width=26)
+    level_entry.grid(row=3, column=1, sticky="w", padx=(10, 0), pady=(10, 4))
+    level_entry.insert(
+        0, current_clearance or CLEARANCE_BY_ROLE.get(role_box.get(), "")
+    )
+
+    student_label = ttk.Label(body, text="Student ID", style="CardMuted.TLabel")
+    student_box = ttk.Combobox(body, state="readonly", width=32)
+    student_label.grid(row=4, column=0, sticky="w", pady=(0, 4))
+    student_box.grid(row=4, column=1, sticky="w", padx=(10, 0), pady=(0, 4))
+
+    instructor_label = ttk.Label(body, text="Instructor ID", style="CardMuted.TLabel")
+    instructor_box = ttk.Combobox(body, state="readonly", width=32)
+    instructor_label.grid(row=5, column=0, sticky="w", pady=(0, 4))
+    instructor_box.grid(row=5, column=1, sticky="w", padx=(10, 0), pady=(0, 4))
+
+    student_map, instructor_map = _load_id_options(session, dialog, "Change Role")
+    student_box["values"] = [""] + list(student_map)
+    instructor_box["values"] = [""] + list(instructor_map)
+    student_box.set(_display_for_id(student_map, current_student))
+    instructor_box.set(_display_for_id(instructor_map, current_instructor))
+
+    def sync_id_fields():
+        role = role_box.get()
+        if role in ("Student", "TA"):
+            student_label.grid()
+            student_box.grid()
+            instructor_label.grid_remove()
+            instructor_box.grid_remove()
+            instructor_box.set("")
+        elif role == "Instructor":
+            instructor_label.grid()
+            instructor_box.grid()
+            student_label.grid_remove()
+            student_box.grid_remove()
+            student_box.set("")
+        else:
+            student_label.grid_remove()
+            student_box.grid_remove()
+            instructor_label.grid_remove()
+            instructor_box.grid_remove()
+            student_box.set("")
+            instructor_box.set("")
+
+    def on_role_change(event=None):
+        role = role_box.get()
+        level_entry.delete(0, "end")
+        level_entry.insert(0, CLEARANCE_BY_ROLE.get(role, ""))
+        sync_id_fields()
+
+    role_box.bind("<<ComboboxSelected>>", on_role_change)
+    sync_id_fields()
+
     def save(event=None):
+        role = role_box.get()
+        level_text = level_entry.get().strip()
+        if not level_text:
+            messagebox.showerror(
+                "Change Role", "Clearance level is required.", parent=dialog
+            )
+            return
+        try:
+            level = int(level_text)
+        except ValueError:
+            messagebox.showerror(
+                "Change Role",
+                "Clearance level must be a whole number.",
+                parent=dialog,
+            )
+            return
+        if not 0 <= level <= 3:
+            messagebox.showerror(
+                "Change Role",
+                "Clearance level must be between 0 and 3.",
+                parent=dialog,
+            )
+            return
+
+        student_id = None
+        instructor_id = None
+        if role in ("Student", "TA"):
+            student_id = student_map.get(student_box.get())
+            if student_id is None:
+                messagebox.showerror(
+                    "Change Role",
+                    "Select an existing Student ID for this role.",
+                    parent=dialog,
+                )
+                return
+        elif role == "Instructor":
+            instructor_id = instructor_map.get(instructor_box.get())
+            if instructor_id is None:
+                messagebox.showerror(
+                    "Change Role",
+                    "Select an existing Instructor ID for this role.",
+                    parent=dialog,
+                )
+                return
+
         try:
             db.call_proc(
                 session["conn"],
                 "usp_User_SetRole",
                 session["username"],
                 target,
-                role_box.get(),
+                role,
+                student_id,
+                instructor_id,
+                level,
             )
         except pyodbc.Error as error:
             messagebox.showerror("Change Role", db.friendly_error(error), parent=dialog)
@@ -283,7 +488,7 @@ def _change_role(root, session, tree, refresh):
         refresh()
 
     buttons = ttk.Frame(body, style="Card.TFrame")
-    buttons.grid(row=3, column=0, columnspan=2, sticky="e", pady=(20, 0))
+    buttons.grid(row=6, column=0, columnspan=2, sticky="e", pady=(20, 0))
     ttk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="right")
     ttk.Button(
         buttons, text="Save", style="Primary.TButton", command=save

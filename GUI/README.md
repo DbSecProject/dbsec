@@ -82,13 +82,19 @@ user's role; **Logout** closes the database connection and returns to the login
 form.
 
 - Admin: header shows `Logged in as <username> (Admin, clearance <n>)`, with a
-  **Users** tab for listing users, creating users and changing roles.
+  **Users** tab for listing users, creating users and changing roles. The
+  Create User and Change Role dialogs auto-fill clearance by role (`Guest 0`,
+  `Student`/`TA 1`, `Instructor 2`, `Admin 3`). Student/TA users pick an
+  existing Student ID (`1001`–`1010` in the demo data), Instructor users pick
+  an existing Instructor ID (`2001`–`2005`), and Admin/Guest need neither.
 - TA (`GUI/TA/ta_form.py`, needs `database/02_InferenceControl.sql`): course
   picker limited to assigned courses, then tabs for **Attendance** (record,
   mark present/absent), **Students** (restricted roster: no phone, DOB or
   grades), **Statistics** (inference control: groups under 3 are blocked),
   **My Profile** (view/edit name and email) and **Course Catalog**.
-- Other roles: a placeholder window with username, role, clearance and Logout.
+- Student (`GUI/Student/student_form.py`): **My Profile**, **Attendance** and
+  **Published Grades** (own data only).
+- Guest (`GUI/Guest/guest_form.py`): available public courses.
 
 Login failures (unknown username or wrong password) show the same message:
 `Invalid username or password.` Database errors show the SQL Server message in
