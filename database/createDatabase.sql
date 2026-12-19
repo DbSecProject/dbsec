@@ -2,7 +2,7 @@ USE master;
 GO
 
 IF DB_ID(N'SRMS') IS NULL
-    CREATE DATABASE SRMS;
+CREATE DATABASE SRMS;
 GO
 
 USE SRMS;
@@ -11,112 +11,112 @@ GO
 /* ---------- keys for the encryption module ---------- */
 -- the AES key itself is created by the encryption module, using this certificate
 IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = '##MS_DatabaseMasterKey##')
-    CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'P@ssword123';
+CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'P@ssword123';
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.certificates WHERE name = 'SRMS_Cert')
-    CREATE CERTIFICATE SRMS_Cert WITH SUBJECT = 'SRMS data protection';
+CREATE CERTIFICATE SRMS_Cert WITH SUBJECT = 'SRMS data protection';
 GO
 
 /* ---------- tables ---------- */
 
 CREATE TABLE STUDENT
 (
-    Student_ID INT PRIMARY KEY,
-    Full_Name NVARCHAR(100) NOT NULL,
-    Email NVARCHAR(100) NOT NULL,
-    Phone NVARCHAR(20) NOT NULL,
-    DOB DATE NOT NULL,
-    Department NVARCHAR(50) NOT NULL,
-    Clearance_Level INT NOT NULL
+Student_ID INT PRIMARY KEY,
+Full_Name NVARCHAR(100) NOT NULL,
+Email NVARCHAR(100) NOT NULL,
+Phone NVARCHAR(20) NOT NULL,
+DOB DATE NOT NULL,
+Department NVARCHAR(50) NOT NULL,
+Clearance_Level INT NOT NULL
 );
 GO
 
 CREATE TABLE INSTRUCTOR
 (
-    Instructor_ID INT PRIMARY KEY,
-    Full_Name NVARCHAR(100) NOT NULL,
-    Email NVARCHAR(100) NOT NULL,
-    Clearance_Level INT NOT NULL
+Instructor_ID INT PRIMARY KEY,
+Full_Name NVARCHAR(100) NOT NULL,
+Email NVARCHAR(100) NOT NULL,
+Clearance_Level INT NOT NULL
 );
 GO
 
 CREATE TABLE COURSE
 (
-    Course_ID INT PRIMARY KEY,
-    Course_Name NVARCHAR(100) NOT NULL,
-    Description NVARCHAR(MAX),
-    Public_Info NVARCHAR(MAX)
+Course_ID INT PRIMARY KEY,
+Course_Name NVARCHAR(100) NOT NULL,
+Description NVARCHAR(MAX),
+Public_Info NVARCHAR(MAX)
 );
 GO
 
 CREATE TABLE GRADES
 (
-    Grade_ID INT PRIMARY KEY,
-    Student_ID INT NOT NULL,
-    Course_ID INT NOT NULL,
-    Grade_Value DECIMAL(5,2) NOT NULL,
-    Date_Entered DATETIME NOT NULL,
+Grade_ID INT PRIMARY KEY,
+Student_ID INT NOT NULL,
+Course_ID INT NOT NULL,
+Grade_Value DECIMAL(5,2) NOT NULL,
+Date_Entered DATETIME NOT NULL,
 
-    CONSTRAINT FK_GRADES_STUDENT
-        FOREIGN KEY (Student_ID)
-        REFERENCES STUDENT(Student_ID),
+CONSTRAINT FK_GRADES_STUDENT
+FOREIGN KEY (Student_ID)
+REFERENCES STUDENT(Student_ID),
 
-    CONSTRAINT FK_GRADES_COURSE
-        FOREIGN KEY (Course_ID)
-        REFERENCES COURSE(Course_ID)
+CONSTRAINT FK_GRADES_COURSE
+FOREIGN KEY (Course_ID)
+REFERENCES COURSE(Course_ID)
 );
 GO
 
 CREATE TABLE ATTENDANCE
 (
-    Attendance_ID INT PRIMARY KEY,
-    Student_ID INT NOT NULL,
-    Course_ID INT NOT NULL,
-    Status BIT NOT NULL,
-    Date_Recorded DATETIME NOT NULL,
+Attendance_ID INT PRIMARY KEY,
+Student_ID INT NOT NULL,
+Course_ID INT NOT NULL,
+Status BIT NOT NULL,
+Date_Recorded DATETIME NOT NULL,
 
-    CONSTRAINT FK_ATTENDANCE_STUDENT
-        FOREIGN KEY (Student_ID)
-        REFERENCES STUDENT(Student_ID),
+CONSTRAINT FK_ATTENDANCE_STUDENT
+FOREIGN KEY (Student_ID)
+REFERENCES STUDENT(Student_ID),
 
-    CONSTRAINT FK_ATTENDANCE_COURSE
-        FOREIGN KEY (Course_ID)
-        REFERENCES COURSE(Course_ID)
+CONSTRAINT FK_ATTENDANCE_COURSE
+FOREIGN KEY (Course_ID)
+REFERENCES COURSE(Course_ID)
 );
 GO
 
 CREATE TABLE USERS
 (
-    Username NVARCHAR(50) PRIMARY KEY,
-    [Password] VARBINARY(512) NOT NULL,
-    [Role] NVARCHAR(20) NOT NULL,
-    Clearance_Level INT NOT NULL,
+Username NVARCHAR(50) PRIMARY KEY,
+[Password] VARBINARY(512) NOT NULL,
+[Role] NVARCHAR(20) NOT NULL,
+Clearance_Level INT NOT NULL,
 
-    CONSTRAINT CK_USERS_ROLE
-        CHECK ([Role] IN
-        (N'Admin', N'Instructor', N'TA', N'Student', N'Guest'))
+CONSTRAINT CK_USERS_ROLE
+CHECK ([Role] IN
+(N'Admin', N'Instructor', N'TA', N'Student', N'Guest'))
 );
 GO
 
 CREATE TABLE ROLE_REQUESTS
 (
-    Request_ID INT PRIMARY KEY,
-    Username NVARCHAR(50) NOT NULL,
-    Current_Role NVARCHAR(20) NOT NULL,
-    Requested_Role NVARCHAR(20) NOT NULL,
-    Reason NVARCHAR(500) NOT NULL,
-    Comments NVARCHAR(500),
-    Status NVARCHAR(20) NOT NULL,
-    Submitted_At DATETIME NOT NULL,
+Request_ID INT PRIMARY KEY,
+Username NVARCHAR(50) NOT NULL,
+Current_Role NVARCHAR(20) NOT NULL,
+Requested_Role NVARCHAR(20) NOT NULL,
+Reason NVARCHAR(500) NOT NULL,
+Comments NVARCHAR(500),
+Status NVARCHAR(20) NOT NULL,
+Submitted_At DATETIME NOT NULL,
 
-    CONSTRAINT FK_ROLE_REQUESTS_USERS
-        FOREIGN KEY (Username)
-        REFERENCES USERS(Username),
+CONSTRAINT FK_ROLE_REQUESTS_USERS
+FOREIGN KEY (Username)
+REFERENCES USERS(Username),
 
-    CONSTRAINT CK_ROLE_REQUESTS_STATUS
-        CHECK (Status IN
-        (N'Pending', N'Approved', N'Denied'))
+CONSTRAINT CK_ROLE_REQUESTS_STATUS
+CHECK (Status IN
+(N'Pending', N'Approved', N'Denied'))
 );
 GO
 
@@ -179,24 +179,24 @@ GO
 INSERT INTO ROLE_REQUESTS
 VALUES
 (6001, N'student01', N'Student', N'TA',
- N'I would like to assist in lab sessions.',
- N'Demo request.', N'Pending', '2026-12-06 12:00:00'),
+N'I would like to assist in lab sessions.',
+N'Demo request.', N'Pending', '2026-12-06 12:00:00'),
 
 (6002, N'ta01', N'TA', N'Instructor',
- N'I would like to apply for an instructor role.',
- N'Demo request.', N'Pending', '2026-12-06 12:30:00'),
+N'I would like to apply for an instructor role.',
+N'Demo request.', N'Pending', '2026-12-06 12:30:00'),
 
 (6003, N'student01', N'Student', N'TA',
- N'I have relevant course experience.',
- NULL, N'Approved', '2026-12-07 09:00:00'),
+N'I have relevant course experience.',
+NULL, N'Approved', '2026-12-07 09:00:00'),
 
 (6004, N'ta01', N'TA', N'Instructor',
- N'I have completed the required training.',
- NULL, N'Denied', '2026-12-07 10:00:00'),
+N'I have completed the required training.',
+NULL, N'Denied', '2026-12-07 10:00:00'),
 
 (6005, N'student01', N'Student', N'TA',
- N'I want to support other students.',
- NULL, N'Pending', '2026-12-08 11:00:00');
+N'I want to support other students.',
+NULL, N'Pending', '2026-12-08 11:00:00');
 GO
 
 SELECT 'STUDENT' AS Table_Name, COUNT(*) AS Total_Rows FROM STUDENT
